@@ -1,0 +1,108 @@
+/* ===== SLIDE SPONSOR — cotas de patrocínio ===== */
+#slide-sponsor{background:var(--black);}
+#slide-sponsor h2{font-size:clamp(1.6rem, 7vw, 2.4rem); margin-bottom:10px;}
+#slide-sponsor .lead{margin-bottom:8px;}
+.tier-card{
+  width:100%;
+  max-width:520px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--purple);
+  border-radius:18px;
+  padding:24px 22px;
+  text-align:left;
+  margin-top:22px;
+}
+.tier-card.featured{
+  border:2px solid var(--yellow);
+  background:rgba(255,246,102,0.06);
+  box-shadow:0 0 40px rgba(255,246,102,0.15);
+}
+.tier-card .badge{
+  display:inline-block;
+  background:var(--yellow);
+  color:var(--black);
+  font-weight:800;
+  font-size:0.65rem;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  padding:4px 10px;
+  border-radius:999px;
+  margin-bottom:14px;
+}
+.tier-card .tier-name{
+  font-family:'Anton', sans-serif;
+  font-size:clamp(1.15rem, 5.2vw, 1.55rem);
+  color:var(--white);
+  display:block;
+  margin-bottom:4px;
+}
+.tier-card.featured .tier-name{color:var(--yellow);}
+.tier-card .tier-price{
+  font-family:'Anton', sans-serif;
+  font-size:clamp(1.3rem, 5.8vw, 1.8rem);
+  color:var(--yellow);
+  display:block;
+  margin-bottom:16px;
+}
+.tier-card.featured .tier-price{color:var(--white);}
+.tier-price .per{
+  font-family:'Inter', sans-serif;
+  font-weight:700;
+  font-size:0.85rem;
+  text-transform:none;
+  letter-spacing:0;
+  color:rgba(255,255,255,0.55);
+}
+.tier-list{
+  list-style:none;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.tier-list li{
+  font-size:0.86rem;
+  font-weight:600;
+  color:rgba(255,255,255,0.85);
+  line-height:1.42;
+  padding-left:22px;
+  position:relative;
+}
+.tier-list li::before{
+  content:"✓";
+  position:absolute;
+  left:0;
+  color:var(--yellow);
+  font-weight:800;
+}
+.sponsor-divider{
+  width:100%;
+  max-width:380px;
+  height:1px;
+  background:rgba(255,255,255,0.15);
+  margin:36px 0 26px;
+}
+.cross-sell{
+  font-weight:700;
+  color:rgba(255,255,255,0.85);
+  margin-bottom:20px;
+  font-size:clamp(0.95rem, 4vw, 1.1rem);
+}
+.btn-outline{
+  display:inline-block;
+  background:transparent;
+  color:var(--yellow);
+  border:2px solid var(--yellow);
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  font-size:0.95rem;
+  padding:14px 34px;
+  border-radius:999px;
+  text-decoration:none;
+  transition:transform 0.15s ease;
+}
+.btn-outline:active{transform:scale(0.96);}
+
+#slide-sponsor .eyebrow{
+  color:var(--yellow);
+}
