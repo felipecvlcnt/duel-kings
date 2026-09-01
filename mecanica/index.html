@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duel King — Simulador de chaveamento</title>
+<meta name="description" content="Simulador de chaveamento do Duel King: informe os inscritos e veja a chave fechar em 32, fase a fase, com o tempo de pista do evento.">
+<style>
+  :root {
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", "Roboto Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    --bg: #0e1013;
+    --bg-2: #15181c;
+    --bg-3: #1c2026;
+    --line: #2b3037;
+    --line-strong: #3a4048;
+    --ink: #ecebe7;
+    --muted: #9aa0a8;
+    --faint: #6d747d;
+    --accent: #ffc400;
+    --accent-ink: #141200;
+    --danger: #ff5a3c;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px 64px; }
+
+  /* ---------- Header ---------- */
+  header.site {
+    border-bottom: 1px solid var(--line);
+    padding: 28px 0 24px;
+    margin-bottom: 28px;
+  }
+  .site-inner { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 6px;
+  }
+  h1 {
+    font-size: clamp(26px, 4.5vw, 40px);
+    line-height: 1.05;
+    margin: 0 0 8px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .tagline { color: var(--muted); margin: 0; max-width: 62ch; }
+
+  /* ---------- Controls ---------- */
+  .controls {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg-2);
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+  .controls-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px 24px;
+  }
+  .field-main { flex: 1 1 320px; min-width: 280px; }
+  .field-main label, .field-secondary label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .stepper { display: inline-flex; align-items: stretch; }
+  .stepper button {
+    appearance: none;
+    background: var(--bg-3);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 20px;
+    line-height: 1;
+    width: 46px;
+    cursor: pointer;
+  }
+  .stepper button:first-child { border-radius: 8px 0 0 8px; border-right: 0; }
+  .stepper button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+  .stepper button:hover { background: #242a31; }
+  .stepper input {
+    width: 84px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    background: #0a0c0e;
+    border: 1px solid var(--line-strong);
+    border-left: 0; border-right: 0;
+    padding: 8px 0;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .range-hint { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 10px; }
+  .msg {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--danger);
+    min-height: 1.2em;
+  }
+  .msg.ok { color: var(--muted); }
+
+  .field-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    flex: 1 1 auto;
+    align-items: flex-end;
+  }
+  .field-secondary label { margin-bottom: 0; }
+  .field-secondary input {
+    display: block;
+    width: 74px;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    background: #0a0c0e;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
+  .print-btn {
+    appearance: none;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    margin-top: 20px;
+  }
+  .print-btn:hover { filter: brightness(1.06); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Sections ---------- */
+  section { margin: 0 0 40px; }
+  .sec-head { margin-bottom: 16px; }
+  .sec-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--muted);
+    text-transform: none;
+    margin: 0;
+  }
+
+  /* ---------- Resumo ---------- */
+  .resumo-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.1fr) 1.4fr;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .hero-num {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .hero-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .hero-value {
+    display: block;
+    font-family: var(--mono);
+    font-size: clamp(52px, 9vw, 84px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .hero-sub { display: block; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .hero-sub strong { color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .stats { display: grid; grid-template-rows: repeat(3, 1fr); gap: 12px; margin: 0; }
+  .stat {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .stat dt { font-size: 14px; color: var(--muted); margin: 0; }
+  .stat dd {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .tempo {
+    margin-top: 18px;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+  }
+  .tempo span { font-size: 14px; color: var(--muted); }
+  .tempo strong { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); font-size: 18px; }
+  .tempo .total { color: var(--ink); }
+  .tempo .total strong { color: var(--accent); }
+  .disclaimer { font-size: 13px; color: var(--faint); margin: 12px 0 0; max-width: 74ch; }
+
+  /* ---------- Como a conta fecha ---------- */
+  .conta { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 20px 22px; background: var(--bg-2); }
+  .conta-line { font-size: 20px; font-weight: 700; margin: 0 0 8px; line-height: 1.35; }
+  .conta-line strong { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--accent); }
+  .conta-formula { font-family: var(--mono); font-size: 13.5px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Funil (tabela principal) ---------- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+  table.funil { width: 100%; border-collapse: collapse; min-width: 640px; }
+  table.funil th, table.funil td {
+    text-align: left;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.funil thead th {
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--faint);
+    font-weight: 600;
+    background: var(--bg-3);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  table.funil .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+  table.funil .fase { font-weight: 700; white-space: nowrap; }
+  table.funil .fase small { display: block; font-weight: 400; color: var(--faint); font-size: 12px; }
+  table.funil .como { color: var(--muted); font-size: 13.5px; max-width: 34ch; }
+  table.funil td.passam { color: var(--accent); font-weight: 700; }
+  table.funil tr.duelo-row td { border-bottom-color: var(--line-strong); }
+  table.funil tbody tr:last-child td { border-bottom: 0; }
+
+  tr.skip td {
+    background: rgba(255, 196, 0, 0.07);
+    border-left: 3px solid var(--accent);
+    color: var(--ink);
+    font-size: 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  tr.skip td strong { font-family: var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  table.funil tfoot td {
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 0;
+    background: var(--bg-3);
+    font-weight: 700;
+  }
+  table.funil tfoot .num { color: var(--accent); }
+
+  .funil-note { font-size: 13px; color: var(--faint); margin: 10px 0 0; }
+
+  /* ---------- Grades ---------- */
+  .grade {
+    columns: 3;
+    column-gap: 18px;
+  }
+  .grade.grade-chave { columns: 2; }
+  .duelo-item {
+    break-inside: avoid;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .duelo-item .duelo-no {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .duelo-item .duelo-par {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  .duelo-item .duelo-par .vs { color: var(--accent); font-weight: 700; padding: 0 2px; }
+
+  /* ---------- Regras ---------- */
+  .regras { border-top: 1px solid var(--line-strong); padding-top: 24px; }
+  .regras dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px 28px; }
+  .regras dt { font-weight: 700; font-size: 15px; margin: 0 0 4px; }
+  .regras dd { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .error-box {
+    border: 1px solid var(--danger);
+    border-radius: 10px;
+    padding: 16px 18px;
+    color: var(--danger);
+    background: rgba(255, 90, 60, 0.08);
+    font-size: 14px;
+  }
+
+  [hidden] { display: none !important; }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width: 720px) {
+    .resumo-grid { grid-template-columns: 1fr; }
+    .grade { columns: 2; }
+    .grade.grade-chave { columns: 1; }
+    .conta-line { font-size: 18px; }
+    .field-secondary { align-items: stretch; }
+  }
+  @media (max-width: 440px) {
+    .grade, .grade.grade-chave { columns: 1; }
+  }
+
+  /* ---------- Impressão ---------- */
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    :root {
+      --bg: #fff; --bg-2: #fff; --bg-3: #f4f4f2;
+      --line: #c9c9c4; --line-strong: #8a8a84;
+      --ink: #111; --muted: #333; --faint: #555; --accent: #000; --accent-ink: #fff;
+    }
+    body { background: #fff; color: #000; font-size: 11px; }
+    .wrap, .site-inner { max-width: none; padding: 0; }
+    .controls, .print-btn { display: none !important; }
+    header.site { border-bottom: 1px solid #999; padding: 0 0 8px; margin-bottom: 14px; }
+    .kicker { color: #000; }
+    h1 { font-size: 22px; }
+    .tagline { color: #333; }
+    section { margin-bottom: 18px; break-inside: avoid; }
+    .hero-num, .stat, .tempo, .conta, .duelo-item { border-color: #bbb; background: #fff; }
+    .hero-value { color: #000; }
+    .hero-sub strong, .tempo strong, .conta-line strong, .stat dd { color: #000; }
+    .tempo .total strong { color: #000; }
+    .conta { border-left-color: #000; }
+    .conta-line strong { color: #000; }
+    .table-scroll { overflow: visible; border-color: #bbb; }
+    table.funil { min-width: 0; }
+    table.funil th, table.funil td { padding: 6px 8px; border-color: #ccc; }
+    table.funil thead th { background: #eee; }
+    table.funil td.passam, table.funil tfoot .num { color: #000; }
+    tr.skip td { background: #f0f0ed; border-left-color: #000; }
+    tr.skip td strong { color: #000; }
+    .grade { columns: 3; }
+    .grade.grade-chave { columns: 2; }
+    .duelo-item { break-inside: avoid; page-break-inside: avoid; }
+    tr, thead, tbody { break-inside: avoid; page-break-inside: avoid; }
+    .regras dl { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="site-inner">
+    <p class="kicker">Velocross · Mata-mata de arrancada</p>
+    <h1>Duel King — Simulador de chaveamento</h1>
+    <p class="tagline">Informe quantos pilotos completaram o prólogo e veja a chave fechar em 32, fase a fase, com o tempo de pista do evento.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="controls" aria-label="Controles da simulação">
+    <div class="controls-main">
+      <div class="field-main">
+        <label for="inscritos">Inscritos no prólogo (passagem válida)</label>
+        <div class="stepper">
+          <button type="button" id="btnDec" aria-label="Diminuir em um">−</button>
+          <input id="inscritos" type="number" inputmode="numeric" min="33" max="64" step="1" value="48" autocomplete="off">
+          <button type="button" id="btnInc" aria-label="Aumentar em um">+</button>
+        </div>
+        <span class="range-hint">33 – 64</span>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="field-secondary">
+        <label>Minutos por duelo
+          <input id="minDuelo" type="number" inputmode="numeric" min="0" step="1" value="3" autocomplete="off">
+        </label>
+        <label>Intervalo entre largadas do prólogo (s)
+          <input id="intervalo" type="number" inputmode="numeric" min="0" step="5" value="90" autocomplete="off">
+        </label>
+      </div>
+    </div>
+
+    <button type="button" class="print-btn" onclick="window.print()">Imprimir simulação</button>
+  </div>
+
+  <main id="sim" hidden></main>
+
+  <section class="regras" aria-labelledby="regras-title">
+    <h2 class="sec-title" id="regras-title" style="font-size:15px;font-weight:700;color:var(--muted);margin:0 0 16px;">Regras de prova</h2>
+    <dl>
+      <div>
+        <dt>Definição de N</dt>
+        <dd>Considera-se inscrito, para efeito de chaveamento, o piloto que completar passagem válida no prólogo. Quem não largar ou não completar não entra na conta.</dd>
+      </div>
+      <div>
+        <dt>Escolha de raia</dt>
+        <dd>Em todos os duelos, o piloto de melhor colocação no prólogo escolhe a raia.</dd>
+      </div>
+      <div>
+        <dt>Cronometragem</dt>
+        <dd>Todos os duelos são cronometrados. O tempo serve de desempate, alimenta o ranking da temporada e é o registro oficial de recordes da pista.</dd>
+      </div>
+      <div>
+        <dt>Queima de largada</dt>
+        <dd>Largada antecipada elimina o piloto do duelo, independentemente da ordem de chegada.</dd>
+      </div>
+      <div>
+        <dt>Publicação</dt>
+        <dd>O chaveamento é publicado após o encerramento do prólogo e não é alterado depois disso.</dd>
+      </div>
+    </dl>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Tamanho da chave principal — isolado para facilitar a futura chave de 64.
+  const P = 32;
+
+  const inputN = document.getElementById("inscritos");
+  const inputMin = document.getElementById("minDuelo");
+  const inputInt = document.getElementById("intervalo");
+  const msgEl = document.getElementById("msg");
+  const simEl = document.getElementById("sim");
+
+  const ord = (n) => n + "º";
+
+  function fmtDur(min) {
+    const m = Math.round(min);
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    if (h === 0) return r + "min";
+    return h + "h" + String(r).padStart(2, "0");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function compute(N, minutosPorDuelo, intervaloSeg) {
+    const diretos = 2 * P - N;
+    const naEntrada = 2 * (N - P);
+    const duelosEntrada = N - P;
+    const vagasEntrada = N - P;
+    const totalDuelos = N - 1;
+    const largadasPrologo = Math.ceil(N / 2);
+
+    // Invariantes (seção 4)
+    const checks = [
+      { ok: diretos + naEntrada === N, label: "diretos + naEntrada === N" },
+      { ok: diretos + vagasEntrada === P, label: "diretos + vagasEntrada === P" },
+      { ok: naEntrada % 2 === 0, label: "naEntrada é par" },
+      { ok: diretos >= 0 && naEntrada >= 2, label: "diretos >= 0 e naEntrada >= 2" }
+    ];
+
+    // Pareamento da rodada de entrada
+    const pares = [];
+    for (let i = 0; i < duelosEntrada; i++) {
+      pares.push({ duelo: i + 1, ladoA: diretos + 1 + i, ladoB: N - i });
+    }
+
+    // Cabeças da chave principal (1..diretos = diretos; resto = vencedores da entrada)
+    function headLabel(head) {
+      if (head <= diretos) return ord(head);
+      return "Vencedor do duelo " + (head - diretos) + " da entrada";
+    }
+    const chave = [];
+    for (let i = 1; i <= 16; i++) {
+      const a = i, b = 33 - i;
+      chave.push({ duelo: i, ladoA: headLabel(a), ladoB: headLabel(b) });
+    }
+
+    // Duração
+    const minutosPrologo = (largadasPrologo * intervaloSeg) / 60;
+    const minutosDuelos = totalDuelos * minutosPorDuelo;
+    const minutosTotal = minutosPrologo + minutosDuelos;
+
+    // Soma da coluna de duelos (fases de duelo apenas) — critério de aceite 5
+    const somaDuelos = duelosEntrada + 16 + 8 + 4 + 2 + 1;
+
+    return {
+      diretos, naEntrada, duelosEntrada, vagasEntrada, totalDuelos,
+      largadasPrologo, pares, chave, checks,
+      minutosPrologo, minutosDuelos, minutosTotal, somaDuelos
+    };
+  }
+
+  function render() {
+    const raw = inputN.value.trim();
+    const n = raw === "" ? NaN : Number(raw);
+
+    // Validação
+    if (raw === "" || !Number.isFinite(n) || !Number.isInteger(n) || n <= 0) {
+      showMessage("Informe o número de inscritos.", false);
+      hideSim();
+      return;
+    }
+    if (n < 33) {
+      showMessage("Com 32 inscritos ou menos a chave já fecha sozinha — a rodada de entrada não é necessária.", false);
+      hideSim();
+      return;
+    }
+    if (n > 64) {
+      showMessage("Acima de 64 inscritos o evento precisa de uma chave de 64. Ajuste o campo ou fale com a direção de prova.", false);
+      hideSim();
+      return;
+    }
+
+    const minutosPorDuelo = parsePositive(inputMin.value, 3);
+    const intervaloSeg = parsePositive(inputInt.value, 90);
+
+    const c = compute(n, minutosPorDuelo, intervaloSeg);
+
+    // Assertivas em tempo de execução
+    const failed = c.checks.filter(function (chk) { return !chk.ok; });
+    if (failed.length || c.somaDuelos !== c.totalDuelos) {
+      showMessage("Erro interno: o chaveamento não fechou para este valor.", false);
+      const box = document.createElement("div");
+      box.className = "error-box";
+      box.textContent = "As invariantes do chaveamento falharam: " +
+        failed.map(function (f) { return f.label; }).join("; ") +
+        (c.somaDuelos !== c.totalDuelos ? " · Soma de duelos (" + c.somaDuelos + ") ≠ N−1 (" + c.totalDuelos + ")" : "") + ".";
+      simEl.hidden = false;
+      simEl.innerHTML = "";
+      simEl.appendChild(box);
+      return;
+    }
+
+    showMessage("", true);
+    simEl.hidden = false;
+    simEl.innerHTML = buildSim(c, n);
+  }
+
+  function parsePositive(v, fallback) {
+    const x = Number(v);
+    return Number.isFinite(x) && x > 0 ? x : fallback;
+  }
+
+  function showMessage(text, ok) {
+    msgEl.textContent = text;
+    msgEl.classList.toggle("ok", ok);
+  }
+
+  function hideSim() {
+    simEl.hidden = true;
+    simEl.innerHTML = "";
+  }
+
+  function skipText(d) {
+    if (d === 1) return "O 1º colocado pula a rodada de entrada e entra direto na chave.";
+    return "Os " + d + " primeiros colocados pulam a rodada de entrada e entram direto na chave.";
+  }
+
+  function buildSim(c, n) {
+    const e = escapeHtml;
+    const h = [];
+
+    // ---- 5.1 Resumo ----
+    h.push('<section aria-labelledby="t-resumo">');
+    h.push('<div class="sec-head"><h2 class="sec-title" id="t-resumo">Resumo</h2></div>');
+    h.push('<div class="resumo-grid">');
+    h.push('<div class="hero-num">');
+    h.push('<span class="hero-label">Duelos no evento inteiro</span>');
+    h.push('<strong class="hero-value">' + c.totalDuelos + '</strong>');
+    h.push('<span class="hero-sub">Duração estimada · <strong>' + e(fmtDur(c.minutosTotal)) + '</strong></span>');
+    h.push('</div>');
+    h.push('<dl class="stats">');
+    h.push('<div class="stat"><dt>Classificados diretos</dt><dd>' + c.diretos + '</dd></div>');
+    h.push('<div class="stat"><dt>Pilotos na rodada de entrada</dt><dd>' + c.naEntrada + '</dd></div>');
+    h.push('<div class="stat"><dt>Vagas em disputa na entrada</dt><dd>' + c.vagasEntrada + '</dd></div>');
+    h.push('</dl>');
+    h.push('</div>');
+
+    h.push('<div class="tempo" role="group" aria-label="Tempo de pista">');
+    h.push('<span>Prólogo <strong>' + e(fmtDur(c.minutosPrologo)) + '</strong></span>');
+    h.push('<span>Duelos <strong>' + e(fmtDur(c.minutosDuelos)) + '</strong></span>');
+    h.push('<span class="total">Total <strong>' + e(fmtDur(c.minutosTotal)) + '</strong></span>');
+    h.push('</div>');
+    h.push('<p class="disclaimer">A estimativa não inclui intervalos, cerimônia de largada, premiação ou paradas para manutenção da pista.</p>');
+    h.push('</section>');
+
+    // ---- 5.2 Como a conta fecha ----
+    h.push('<section aria-labelledby="t-conta">');
+    h.push('<div class="sec-head"><h2 class="sec-title" id="t-conta">Como a conta fecha</h2></div>');
+    h.push('<div class="conta">');
+    h.push('<p class="conta-line">' + c.diretos + ' classificados diretos + ' + c.vagasEntrada + ' vencedores da rodada de entrada = <strong>' + P + '</strong> pilotos na chave principal</p>');
+    h.push('<p class="conta-formula">Diretos = ' + (2 * P) + ' − ' + n + ' = ' + c.diretos + ' · Rodada de entrada = 2 × (' + n + ' − ' + P + ') = ' + c.naEntrada + ' pilotos</p>');
+    h.push('</div>');
+    h.push('</section>');
+
+    // ---- 5.3 Funil de fases ----
+    h.push('<section aria-labelledby="t-funil">');
+    h.push('<div class="sec-head"><h2 class="sec-title" id="t-funil">Funil de fases</h2></div>');
+    h.push('<div class="table-scroll">');
+    h.push('<table class="funil">');
+    h.push('<thead><tr><th>Fase</th><th class="num">Entram</th><th class="num">Duelos</th><th class="num">Passam</th><th>Como se classificam</th></tr></thead>');
+    h.push('<tbody>');
+
+    h.push('<tr>');
+    h.push('<td class="fase">Prólogo<small>' + c.largadasPrologo + ' largadas individuais</small></td>');
+    h.push('<td class="num">' + n + '</td>');
+    h.push('<td class="num">' + c.largadasPrologo + '</td>');
+    h.push('<td class="num passam">' + n + '</td>');
+    h.push('<td class="como">Passagem cronometrada individual. Ninguém é eliminado — define o ranking de 1º a ' + n + 'º.</td>');
+    h.push('</tr>');
+
+    if (c.diretos > 0) {
+      h.push('<tr class="skip"><td colspan="5">' + e(skipText(c.diretos)) + '</td></tr>');
+    }
+
+    h.push('<tr class="duelo-row">');
+    h.push('<td class="fase">Rodada de entrada</td>');
+    h.push('<td class="num">' + c.naEntrada + '</td>');
+    h.push('<td class="num">' + c.duelosEntrada + '</td>');
+    h.push('<td class="num passam">' + c.vagasEntrada + '</td>');
+    h.push('<td class="como">Duelo direto, pareamento cruzado. Vence quem cruzar a reta primeiro.</td>');
+    h.push('</tr>');
+
+    const bracket = [
+      ["Rodada dos 32", 32, 16, 16],
+      ["Oitavas de final", 16, 8, 8],
+      ["Quartas de final", 8, 4, 4],
+      ["Semifinal", 4, 2, 2],
+      ["Final", 2, 1, 1]
+    ];
+    bracket.forEach(function (f) {
+      h.push('<tr class="duelo-row">');
+      h.push('<td class="fase">' + f[0] + '</td>');
+      h.push('<td class="num">' + f[1] + '</td>');
+      h.push('<td class="num">' + f[2] + '</td>');
+      h.push('<td class="num passam">' + f[3] + '</td>');
+      h.push('<td class="como">Duelo direto. Vence quem cruzar a reta primeiro.</td>');
+      h.push('</tr>');
+    });
+
+    h.push('</tbody>');
+    h.push('<tfoot><tr><td>Total de duelos (sem o prólogo)</td><td class="num"></td><td class="num">' + c.totalDuelos + '</td><td class="num"></td><td></td></tr></tfoot>');
+    h.push('</table>');
+    h.push('</div>');
+    h.push('<p class="funil-note">O prólogo conta largadas individuais, não duelos. A soma da coluna de duelos fecha em N − 1 = ' + c.totalDuelos + '.</p>');
+    h.push('</section>');
+
+    // ---- 5.4 Grade da rodada de entrada ----
+    h.push('<section aria-labelledby="t-entrada">');
+    h.push('<div class="sec-head"><h2 class="sec-title" id="t-entrada">Rodada de entrada — ' + c.duelosEntrada + (c.duelosEntrada === 1 ? ' duelo' : ' duelos') + '</h2></div>');
+    h.push('<div class="grade">');
+    c.pares.forEach(function (p) {
+      h.push('<div class="duelo-item">');
+      h.push('<span class="duelo-no">Duelo ' + p.duelo + '</span>');
+      h.push('<span class="duelo-par">' + ord(p.ladoA) + ' <span class="vs">×</span> ' + ord(p.ladoB) + '</span>');
+      h.push('</div>');
+    });
+    h.push('</div>');
+    h.push('</section>');
+
+    // ---- 5.5 Grade da chave principal ----
+    h.push('<section aria-labelledby="t-chave">');
+    h.push('<div class="sec-head"><h2 class="sec-title" id="t-chave">Rodada dos 32 — chave principal</h2></div>');
+    h.push('<div class="grade grade-chave">');
+    c.chave.forEach(function (d) {
+      h.push('<div class="duelo-item">');
+      h.push('<span class="duelo-no">Duelo ' + d.duelo + '</span>');
+      h.push('<span class="duelo-par">' + e(d.ladoA) + ' <span class="vs">×</span> ' + e(d.ladoB) + '</span>');
+      h.push('</div>');
+    });
+    h.push('</div>');
+    h.push('</section>');
+
+    return h.join("");
+  }
+
+  inputN.addEventListener("input", render);
+  inputMin.addEventListener("input", render);
+  inputInt.addEventListener("input", render);
+
+  document.getElementById("btnDec").addEventListener("click", function () {
+    step(-1);
+  });
+  document.getElementById("btnInc").addEventListener("click", function () {
+    step(1);
+  });
+
+  function step(delta) {
+    const cur = parseInt(inputN.value, 10);
+    if (Number.isInteger(cur)) {
+      inputN.value = cur + delta;
+      render();
+    }
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
